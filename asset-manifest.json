@@ -1,0 +1,14 @@
+{
+  "files": {
+    "main.css": "/bansfield-connections-app/static/css/main.d2f80f4b.css",
+    "main.js": "/bansfield-connections-app/static/js/main.6ab096f1.js",
+    "static/media/bansfieldFamily.png": "/bansfield-connections-app/static/media/bansfieldFamily.6c050bdf1ffe802f0bb6.png",
+    "index.html": "/bansfield-connections-app/index.html",
+    "main.d2f80f4b.css.map": "/bansfield-connections-app/static/css/main.d2f80f4b.css.map",
+    "main.6ab096f1.js.map": "/bansfield-connections-app/static/js/main.6ab096f1.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.d2f80f4b.css",
+    "static/js/main.6ab096f1.js"
+  ]
+}
