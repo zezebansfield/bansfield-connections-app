@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bansfield Connections App</title>
+    <script>
+      // GitHub Pages SPA fallback (based on rafgraph/spa-github-pages).
+      // Pages serves this file for any path with no matching static file.
+      // Turn the path into a query string and send the browser to index.html,
+      // where a script in index.html restores the original URL for React Router.
+      //
+      // 1 = the repo name segment in /bansfield-connections-app/...
+      // (matches the basename in src/App.jsx). Use 0 on a custom domain.
+      var pathSegmentsToKeep = 1;
+
+      var l = window.location;
+      l.replace(
+        l.protocol +
+          "//" +
+          l.hostname +
+          (l.port ? ":" + l.port : "") +
+          l.pathname
+            .split("/")
+            .slice(0, 1 + pathSegmentsToKeep)
+            .join("/") +
+          "/?/" +
+          l.pathname
+            .slice(1)
+            .split("/")
+            .slice(pathSegmentsToKeep)
+            .join("/")
+            .replace(/&/g, "~and~") +
+          (l.search ? "&" + l.search.slice(1).replace(/&/g, "~and~") : "") +
+          l.hash
+      );
+    </script>
+  </head>
+  <body></body>
+</html>
