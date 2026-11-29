@@ -131,6 +131,14 @@
   transform: translateY(0);
 }
 
+.kahoot-home-link {
+  background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%);
+}
+
+.kahoot-home-link:hover {
+  box-shadow: 0 4px 12px rgba(91, 33, 182, 0.45);
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

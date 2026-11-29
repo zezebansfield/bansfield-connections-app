@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../config";
 import "./Login.css";
 
@@ -32,6 +32,20 @@ function Login() {
   }, []);
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const afterLoginPath = () => {
+    const returnTo = searchParams.get("returnTo");
+    if (
+      returnTo &&
+      returnTo.startsWith("/") &&
+      !returnTo.startsWith("//") &&
+      !returnTo.includes("://")
+    ) {
+      return returnTo;
+    }
+    return "/home";
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -69,7 +83,7 @@ function Login() {
         // Store user info and navigate to home
         localStorage.setItem("userId", data[0].id);
         localStorage.setItem("username", data[0].username);
-        navigate("/home");
+        navigate(afterLoginPath());
       } else if (mode === "login") {
         if (!users.some((user) => user.username === username.trim())) {
           setError("User not found");
@@ -102,7 +116,7 @@ function Login() {
         // Store user info and navigate to home
         localStorage.setItem("userId", userId);
         localStorage.setItem("username", username.trim());
-        navigate("/home");
+        navigate(afterLoginPath());
       }
     } catch (err) {
       setError("Connection error. Please make sure the server is running.");

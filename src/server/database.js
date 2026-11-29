@@ -27,4 +27,45 @@ const db = new sqlite3.Database(dbPath, (err) => {
   }
 });
 
+function initKahootTables() {
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS kahoot_quizzes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      creator_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE CASCADE
+    )`,
+    `CREATE TABLE IF NOT EXISTS kahoot_questions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      quiz_id INTEGER NOT NULL,
+      prompt TEXT NOT NULL,
+      banner_image TEXT,
+      sort_order INTEGER NOT NULL,
+      FOREIGN KEY (quiz_id) REFERENCES kahoot_quizzes(id) ON DELETE CASCADE
+    )`,
+    `CREATE TABLE IF NOT EXISTS kahoot_answers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      question_id INTEGER NOT NULL,
+      answer_text TEXT NOT NULL,
+      is_correct INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL,
+      FOREIGN KEY (question_id) REFERENCES kahoot_questions(id) ON DELETE CASCADE
+    )`,
+  ];
+
+  return statements.reduce(
+    (chain, sql) =>
+      chain.then(
+        () =>
+          new Promise((resolve, reject) => {
+            db.run(sql, (err) => (err ? reject(err) : resolve()));
+          })
+      ),
+    Promise.resolve()
+  );
+}
+
+db.initKahootTables = initKahootTables;
+
 module.exports = db;

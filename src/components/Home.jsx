@@ -67,6 +67,19 @@ function Home() {
         </div>
 
         <div className="card">
+          <div className="nav-section">
+            <p className="nav-section-text">
+              Host a live quiz. Players join with a code, link, or QR code,
+              answer before the 30 second timer runs out, and finish on a
+              leaderboard.
+            </p>
+            <Link to="/kahoot" className="nav-link kahoot-home-link">
+              Go to Kahoot →
+            </Link>
+          </div>
+        </div>
+
+        <div className="card">
           <h2>Available Games</h2>
           {loading ? (
             <p>Loading games...</p>

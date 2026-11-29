@@ -1,13 +1,14 @@
 const express = require("express");
 const cors = require("cors");
 const db = require("./database");
+const { registerKahootRoutes } = require("./kahoot");
 
 const app = express();
 const port = 3001;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "12mb" }));
 
 console.log("Server starting...");
 
@@ -292,15 +293,33 @@ app.post("/api/users/:userId/played/:gameId", (req, res) => {
   );
 });
 
-// Start server
-app.listen(port, () => {
-  console.log(`✅ Server running on http://localhost:${port}`);
-  console.log("\nAvailable endpoints:");
-  console.log("  GET  /api/users");
-  console.log("  GET  /api/users/:id");
-  console.log("  POST /api/users");
-  console.log("  GET  /api/games");
-  console.log("  GET  /api/games/:id");
-  console.log("  POST /api/games");
-  console.log("  POST /api/users/:userId/played/:gameId");
-});
+registerKahootRoutes(app);
+
+// Start server after Kahoot tables exist
+db.initKahootTables()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`✅ Server running on http://localhost:${port}`);
+      console.log("\nAvailable endpoints:");
+      console.log("  GET  /api/users");
+      console.log("  GET  /api/users/:id");
+      console.log("  POST /api/users");
+      console.log("  GET  /api/games");
+      console.log("  GET  /api/games/:id");
+      console.log("  POST /api/games");
+      console.log("  POST /api/users/:userId/played/:gameId");
+      console.log("  GET  /api/kahoots");
+      console.log("  POST /api/kahoots");
+      console.log("  POST /api/kahoot/sessions");
+      console.log("  GET  /api/kahoot/sessions/:code");
+      console.log("  POST /api/kahoot/sessions/:code/join");
+      console.log("  POST /api/kahoot/sessions/:code/start");
+      console.log("  POST /api/kahoot/sessions/:code/answer");
+      console.log("  POST /api/kahoot/sessions/:code/advance");
+      console.log("  POST /api/kahoot/sessions/:code/end");
+    });
+  })
+  .catch((err) => {
+    console.error("Failed to set up Kahoot tables:", err);
+    process.exit(1);
+  });
