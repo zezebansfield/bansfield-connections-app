@@ -309,6 +309,8 @@ db.initKahootTables()
       console.log("  POST /api/games");
       console.log("  POST /api/users/:userId/played/:gameId");
       console.log("  GET  /api/kahoots");
+      console.log("  GET  /api/kahoots/:id");
+      console.log("  PUT  /api/kahoots/:id");
       console.log("  POST /api/kahoots");
       console.log("  POST /api/kahoot/sessions");
       console.log("  GET  /api/kahoot/sessions/:code");

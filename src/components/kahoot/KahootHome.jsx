@@ -130,15 +130,12 @@ function KahootHome() {
                     {new Date(quiz.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="kahoot-primary"
-                  disabled={hostingId === quiz.id}
+                <Link
+                  to={`/kahoot/create?id=${quiz.id}`}
+                  className="kahoot-secondary"
                 >
-                <Link to={`/kahoot/create?id=${quiz.id}`}>
-                  {hostingId === quiz.id ? "Editing..." : "Edit"}
+                  Edit
                 </Link>
-                </button>
                 <button
                   type="button"
                   className="kahoot-primary"

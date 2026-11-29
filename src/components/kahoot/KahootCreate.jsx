@@ -167,29 +167,40 @@ function KahootCreate() {
   };
 
   useEffect(() => {
-    const fetchGame = async () => {
-      if (!id) return;
+    if (!id) {
+      setLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
 
+    const fetchQuiz = async () => {
       setLoading(true);
       setError("");
-
       try {
-        // 1. Make the GET request to /api/games/:id
-        const data = await api(`/kahoots`, {
-          method: "GET",
-        });
-
-        // 2. Save the questions array into state (defaults to empty array if undefined)
-        setQuestions(data[1].questions || []);
+        const data = await api(`/kahoots/${encodeURIComponent(id)}`);
+        if (cancelled) return;
+        setTitle(data.title || "");
+        const loaded = (data.questions || []).map((question) => ({
+          prompt: question.prompt || "",
+          bannerImage: question.banner_image || "",
+          answers: (question.answers || []).map((answer) => ({
+            text: answer.text || "",
+            correct: !!answer.correct,
+          })),
+        }));
+        setQuestions(loaded.length ? loaded : [blankQuestion()]);
       } catch (err) {
-        setError(err.message || "Failed to load game questions");
+        if (!cancelled) setError(err.message || "Failed to load quiz");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    fetchGame();
-  }, []);
+    fetchQuiz();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   const saveQuiz = async (andHost) => {
     const message = validate(title, questions);
@@ -200,8 +211,8 @@ function KahootCreate() {
     setSaving(true);
     setError("");
     try {
-      const created = await api("/kahoots", {
-        method: "POST",
+      const created = await api(id ? `/kahoots/${encodeURIComponent(id)}` : "/kahoots", {
+        method: id ? "PUT" : "POST",
         body: JSON.stringify({
           title: title.trim(),
           creator_id: currentUser().userId,
@@ -243,7 +254,7 @@ function KahootCreate() {
   };
 
   return (
-    (loading ? <div>loading...</div> :     <KahootShell title="Create quiz">
+    (loading ? <div>loading...</div> :     <KahootShell title={id ? "Edit quiz" : "Create quiz"}>
       <form
         className="kahoot-panel kahoot-create"
         onSubmit={(event) => {
@@ -252,7 +263,7 @@ function KahootCreate() {
         }}
       >
         <div className="kahoot-create-head">
-          <h1>Build a Kahoot</h1>
+          <h1>{id ? "Edit your Kahoot" : "Build a Kahoot"}</h1>
           <Link to="/kahoot">Back</Link>
         </div>
         <p>{SCORING_BLURB} Players get 30 seconds on each question.</p>

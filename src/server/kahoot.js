@@ -208,6 +208,35 @@ async function loadQuiz(quizId) {
   return quiz;
 }
 
+async function insertQuestions(quizId, questions) {
+  const questionIds = [];
+  try {
+    for (let i = 0; i < questions.length; i += 1) {
+      const question = questions[i];
+      const questionRow = await run(
+        `INSERT INTO kahoot_questions (quiz_id, prompt, banner_image, sort_order)
+         VALUES (?, ?, ?, ?)`,
+        [quizId, question.prompt, question.bannerImage, i]
+      );
+      questionIds.push(questionRow.lastID);
+      for (let j = 0; j < question.answers.length; j += 1) {
+        const answer = question.answers[j];
+        await run(
+          `INSERT INTO kahoot_answers (question_id, answer_text, is_correct, sort_order)
+           VALUES (?, ?, ?, ?)`,
+          [questionRow.lastID, answer.text, answer.correct ? 1 : 0, j]
+        );
+      }
+    }
+  } catch (err) {
+    // Answers go with their question (ON DELETE CASCADE)
+    for (const id of questionIds) {
+      await run("DELETE FROM kahoot_questions WHERE id = ?", [id]).catch(() => {});
+    }
+    throw err;
+  }
+}
+
 function maybeClose(session) {
   if (
     session.phase === "question" &&
@@ -417,6 +446,71 @@ function registerKahootRoutes(app) {
     })
   );
 
+  app.get(
+    "/api/kahoots/:id",
+    asyncRoute(async (req, res) => {
+      const quizId = Number(req.params.id);
+      if (!Number.isInteger(quizId) || quizId <= 0) {
+        send(res, 400, { error: "Invalid quiz id" });
+        return;
+      }
+      const quiz = await loadQuiz(quizId);
+      if (!quiz) {
+        send(res, 404, { error: "Quiz not found" });
+        return;
+      }
+      send(res, 200, quiz);
+    })
+  );
+
+  app.put(
+    "/api/kahoots/:id",
+    asyncRoute(async (req, res) => {
+      const quizId = Number(req.params.id);
+      if (!Number.isInteger(quizId) || quizId <= 0) {
+        send(res, 400, { error: "Invalid quiz id" });
+        return;
+      }
+      let quiz;
+      try {
+        quiz = validateQuiz(req.body || {});
+      } catch (err) {
+        send(res, err.status || 400, { error: err.message });
+        return;
+      }
+
+      const existing = await get(
+        "SELECT id, creator_id FROM kahoot_quizzes WHERE id = ?",
+        [quizId]
+      );
+      if (!existing) {
+        send(res, 404, { error: "Quiz not found" });
+        return;
+      }
+      if (existing.creator_id !== quiz.creatorId) {
+        send(res, 403, { error: "Only the creator can edit this quiz" });
+        return;
+      }
+
+      // Insert the new questions first, then drop the old ones, so a failure
+      // part-way through never leaves the quiz empty.
+      const oldQuestions = await all(
+        "SELECT id FROM kahoot_questions WHERE quiz_id = ?",
+        [quizId]
+      );
+      await insertQuestions(quizId, quiz.questions);
+      for (const old of oldQuestions) {
+        await run("DELETE FROM kahoot_questions WHERE id = ?", [old.id]);
+      }
+      await run("UPDATE kahoot_quizzes SET title = ? WHERE id = ?", [
+        quiz.title,
+        quizId,
+      ]);
+
+      send(res, 200, { id: quizId, title: quiz.title });
+    })
+  );
+
   app.post(
     "/api/kahoots",
     asyncRoute(async (req, res) => {
@@ -443,22 +537,7 @@ function registerKahootRoutes(app) {
       const quizId = inserted.lastID;
 
       try {
-        for (let i = 0; i < quiz.questions.length; i += 1) {
-          const question = quiz.questions[i];
-          const questionRow = await run(
-            `INSERT INTO kahoot_questions (quiz_id, prompt, banner_image, sort_order)
-             VALUES (?, ?, ?, ?)`,
-            [quizId, question.prompt, question.bannerImage, i]
-          );
-          for (let j = 0; j < question.answers.length; j += 1) {
-            const answer = question.answers[j];
-            await run(
-              `INSERT INTO kahoot_answers (question_id, answer_text, is_correct, sort_order)
-               VALUES (?, ?, ?, ?)`,
-              [questionRow.lastID, answer.text, answer.correct ? 1 : 0, j]
-            );
-          }
-        }
+        await insertQuestions(quizId, quiz.questions);
       } catch (err) {
         await run("DELETE FROM kahoot_quizzes WHERE id = ?", [quizId]);
         throw err;
